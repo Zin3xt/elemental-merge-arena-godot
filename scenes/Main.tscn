@@ -1,0 +1,349 @@
+[gd_scene load_steps=7 format=3 uid="uid://c8ema0main001"]
+
+[ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/ArenaCanvas.gd" id="2_arena"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0784314, 0.0470588, 0.176471, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.15)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.0784314, 0.0470588, 0.176471, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.2)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_battle_btn"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 0.388235, 0.305882, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 20.0
+content_margin_top = 20.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.141176, 0.0941176, 0.282353, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.415686, 0.309804, 0.815686, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="ArenaCanvas" type="Node2D" parent="."]
+script = ExtResource("2_arena")
+
+[node name="JarWalls" type="StaticBody2D" parent="."]
+
+[node name="JarBodies" type="Node2D" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopBar" type="HFlowContainer" parent="HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 96.0
+grow_horizontal = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="ScorePill" type="PanelContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/TopBar/ScorePill"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Label" parent="HUD/TopBar/ScorePill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🌊"
+
+[node name="ScoreVal" type="Label" parent="HUD/TopBar/ScorePill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "0"
+
+[node name="HighPill" type="PanelContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/TopBar/HighPill"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Label" parent="HUD/TopBar/HighPill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🏆"
+
+[node name="HighVal" type="Label" parent="HUD/TopBar/HighPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "0"
+
+[node name="CoinsPill" type="PanelContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/TopBar/CoinsPill"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Label" parent="HUD/TopBar/CoinsPill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🪙"
+
+[node name="CoinsVal" type="Label" parent="HUD/TopBar/CoinsPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "0"
+
+[node name="WavePill" type="PanelContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/TopBar/WavePill"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Label" parent="HUD/TopBar/WavePill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "⚔️ Wave"
+
+[node name="WaveVal" type="Label" parent="HUD/TopBar/WavePill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "1"
+
+[node name="TimerPill" type="PanelContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/TopBar/TimerPill"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="Label" parent="HUD/TopBar/TimerPill/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "⏱"
+
+[node name="TimerVal" type="Label" parent="HUD/TopBar/TimerPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "45"
+
+[node name="GuideBtn" type="Button" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "📖 Guide"
+
+[node name="MuteBtn" type="Button" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🔊"
+
+[node name="BattleBtn" type="Button" parent="HUD/TopBar"]
+layout_mode = 2
+disabled = true
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_battle_btn")
+text = "BATTLE NOW!"
+
+[node name="GuideModal" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0196078, 0.0980392, 0.72)
+
+[node name="Center" type="CenterContainer" parent="HUD/GuideModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/GuideModal/Center"]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/GuideModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/GuideModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "📖 Evolution Guide"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="HUD/GuideModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.658824, 0.878431, 1)
+theme_override_font_sizes/font_size = 13
+text = "Merge identical creatures to evolve them!"
+horizontal_alignment = 1
+
+[node name="Chains" type="VBoxContainer" parent="HUD/GuideModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Legend" type="Label" parent="HUD/GuideModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.658824, 0.878431, 1)
+theme_override_font_sizes/font_size = 12
+text = "🔥 beats 🍃   🍃 beats 💧   💧 beats 🔥   ⚡ beats 💧"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="HUD/GuideModal/Center/Card"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "✕"
+flat = true
+
+[node name="OverModal" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0196078, 0.0980392, 0.72)
+
+[node name="Center" type="CenterContainer" parent="HUD/OverModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/OverModal/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/OverModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/OverModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "💀 Defeated!"
+horizontal_alignment = 1
+
+[node name="Stats" type="HBoxContainer" parent="HUD/OverModal/Center/Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="WaveStat" type="VBoxContainer" parent="HUD/OverModal/Center/Card/VBox/Stats"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/WaveStat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Wave reached"
+horizontal_alignment = 1
+
+[node name="Val" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/WaveStat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 18
+text = "1"
+horizontal_alignment = 1
+
+[node name="HighStat" type="VBoxContainer" parent="HUD/OverModal/Center/Card/VBox/Stats"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/HighStat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "High Score"
+horizontal_alignment = 1
+
+[node name="Val" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/HighStat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 1
+
+[node name="TopStat" type="VBoxContainer" parent="HUD/OverModal/Center/Card/VBox/Stats"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/TopStat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Top Evolution"
+horizontal_alignment = 1
+
+[node name="Val" type="Label" parent="HUD/OverModal/Center/Card/VBox/Stats/TopStat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 18
+text = "T1"
+horizontal_alignment = 1
+
+[node name="PlayAgainBtn" type="Button" parent="HUD/OverModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_battle_btn")
+text = "▶ PLAY AGAIN"
