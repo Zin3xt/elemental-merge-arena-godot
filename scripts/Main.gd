@@ -10,6 +10,12 @@ var time_left: float = GameData.PHASE_TIME
 
 var next_spawn: Dictionary = {}
 var preview_spawn: Dictionary = {}
+var held_spawn: Dictionary = {}
+var hold_used_this_drop: bool = false
+var bomb_mode: bool = false
+var wave_atk_buff: float = 0.0
+var wave_hp_buff: float = 0.0
+
 var spawn_x: float = GameData.WORLD_W * 0.5
 var pointer_down: bool = false
 
@@ -19,6 +25,8 @@ var danger_timer: float = 0.0
 
 var battle_units: Array[Dictionary] = []
 var enemy_units: Array[Dictionary] = []
+var player_synergies: Dictionary = {}
+var enemy_synergies: Dictionary = {}
 var projectiles: Array[Dictionary] = []
 var floaters: Array[Dictionary] = []
 var particles: Array[Dictionary] = []
@@ -40,23 +48,54 @@ var post_battle_t: float = 0.0
 @onready var timer_pill: PanelContainer = $HUD/TopBar/TimerPill
 @onready var timer_lbl: Label = $HUD/TopBar/TimerPill/HBox/TimerVal
 @onready var guide_btn: Button = $HUD/TopBar/GuideBtn
-@onready var mute_btn: Button = $HUD/TopBar/MuteBtn
+@onready var meta_btn: Button = $HUD/TopBar/MetaBtn
+@onready var settings_btn: Button = $HUD/TopBar/SettingsBtn
 @onready var battle_btn: Button = $HUD/TopBar/BattleBtn
+
+@onready var bomb_banner: PanelContainer = $HUD/BombBanner
+@onready var bomb_cancel_btn: Button = $HUD/BombBanner/HBox/CancelBtn
+@onready var bottom_bar: HBoxContainer = $HUD/BottomBar
+@onready var hold_btn: Button = $HUD/BottomBar/HoldBtn
+@onready var shake_btn: Button = $HUD/BottomBar/ShakeBtn
+@onready var bomb_btn: Button = $HUD/BottomBar/BombBtn
+@onready var shop_btn: Button = $HUD/BottomBar/ShopBtn
 
 @onready var guide_modal: Control = $HUD/GuideModal
 @onready var guide_chains: VBoxContainer = $HUD/GuideModal/Center/Card/VBox/Chains
 @onready var guide_close_btn: Button = $HUD/GuideModal/Center/Card/CloseBtn
 
+@onready var shop_modal: Control = $HUD/ShopModal
+@onready var shop_coins_lbl: Label = $HUD/ShopModal/Center/Card/VBox/CoinsInfo
+@onready var shop_items_list: VBoxContainer = $HUD/ShopModal/Center/Card/VBox/ItemsList
+@onready var shop_buffs_lbl: Label = $HUD/ShopModal/Center/Card/VBox/BuffsInfo
+@onready var shop_close_btn: Button = $HUD/ShopModal/Center/Card/CloseBtn
+
+@onready var meta_modal: Control = $HUD/MetaModal
+@onready var meta_shards_lbl: Label = $HUD/MetaModal/Center/Card/VBox/ShardsInfo
+@onready var meta_list: VBoxContainer = $HUD/MetaModal/Center/Card/VBox/UpgradesList
+@onready var meta_close_btn: Button = $HUD/MetaModal/Center/Card/CloseBtn
+
+@onready var settings_modal: Control = $HUD/SettingsModal
+@onready var sfx_btn: Button = $HUD/SettingsModal/Center/Card/VBox/SfxBtn
+@onready var shake_set_btn: Button = $HUD/SettingsModal/Center/Card/VBox/ShakeBtn
+@onready var speed_btn: Button = $HUD/SettingsModal/Center/Card/VBox/SpeedBtn
+@onready var stats_lbl: Label = $HUD/SettingsModal/Center/Card/VBox/StatsLbl
+@onready var settings_close_btn: Button = $HUD/SettingsModal/Center/Card/CloseBtn
+
 @onready var over_modal: Control = $HUD/OverModal
 @onready var over_wave_lbl: Label = $HUD/OverModal/Center/Card/VBox/Stats/WaveStat/Val
 @onready var over_high_lbl: Label = $HUD/OverModal/Center/Card/VBox/Stats/HighStat/Val
 @onready var over_top_lbl: Label = $HUD/OverModal/Center/Card/VBox/Stats/TopStat/Val
-@onready var play_again_btn: Button = $HUD/OverModal/Center/Card/VBox/PlayAgainBtn
+@onready var over_shards_lbl: Label = $HUD/OverModal/Center/Card/VBox/ShardsLbl
+@onready var over_upgrades_btn: Button = $HUD/OverModal/Center/Card/VBox/Btns/UpgradesBtn
+@onready var play_again_btn: Button = $HUD/OverModal/Center/Card/VBox/Btns/PlayAgainBtn
 
 func _ready() -> void:
 	arena_canvas.main_ref = self
 	_build_walls()
 	_connect_ui()
+	coins = GameData.get_starting_coins()
+	time_left = GameData.get_phase_time()
 	next_spawn = GameData.rand_spawn()
 	preview_spawn = GameData.rand_spawn()
 	_update_hud()
@@ -70,13 +109,61 @@ func _connect_ui() -> void:
 	guide_close_btn.pressed.connect(func():
 		guide_modal.visible = false
 	)
-	mute_btn.pressed.connect(func():
-		SfxPlayer.muted = not SfxPlayer.muted
-		mute_btn.text = "🔇" if SfxPlayer.muted else "🔊"
+	meta_btn.pressed.connect(func():
+		_build_meta()
+		meta_modal.visible = true
+	)
+	meta_close_btn.pressed.connect(func():
+		meta_modal.visible = false
+	)
+	settings_btn.pressed.connect(func():
+		_refresh_settings()
+		settings_modal.visible = true
+	)
+	settings_close_btn.pressed.connect(func():
+		settings_modal.visible = false
+	)
+	sfx_btn.pressed.connect(func():
+		var m := not bool(GameData.settings.get("muted", false))
+		GameData.settings["muted"] = m
+		SfxPlayer.muted = m
+		GameData.save_persist()
+		_refresh_settings()
+	)
+	shake_set_btn.pressed.connect(func():
+		GameData.settings["shake"] = not bool(GameData.settings.get("shake", true))
+		GameData.save_persist()
+		_refresh_settings()
+	)
+	speed_btn.pressed.connect(func():
+		var spd := 2 if int(GameData.settings.get("battle_speed", 1)) == 1 else 1
+		GameData.settings["battle_speed"] = spd
+		GameData.save_persist()
+		_refresh_settings()
+	)
+	shop_btn.pressed.connect(func():
+		if phase != Phase.JAR:
+			return
+		_build_shop()
+		shop_modal.visible = true
+	)
+	shop_close_btn.pressed.connect(func():
+		shop_modal.visible = false
+	)
+	hold_btn.pressed.connect(_on_hold_pressed)
+	shake_btn.pressed.connect(_on_shake_pressed)
+	bomb_btn.pressed.connect(_on_bomb_pressed)
+	bomb_cancel_btn.pressed.connect(func():
+		_set_bomb_mode(false)
 	)
 	battle_btn.pressed.connect(func():
 		if _count_creatures() >= 3:
+			_set_bomb_mode(false)
 			start_battle()
+	)
+	over_upgrades_btn.pressed.connect(func():
+		_build_meta()
+		meta_modal.visible = true
 	)
 	play_again_btn.pressed.connect(reset_game)
 
@@ -108,10 +195,18 @@ func _add_wall(pos: Vector2, sz: Vector2) -> void:
 	cs.position = pos
 	jar_walls.add_child(cs)
 
+func _any_modal_open() -> bool:
+	return guide_modal.visible or shop_modal.visible or meta_modal.visible or settings_modal.visible or over_modal.visible
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.JAR:
 		return
-	if guide_modal.visible or over_modal.visible:
+	if _any_modal_open():
+		return
+
+	if bomb_mode:
+		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+			_try_bomb_at(event.position)
 		return
 
 	if event is InputEventMouseMotion:
@@ -150,9 +245,10 @@ func drop_creature() -> void:
 	var body := _spawn_creature_body(el, tier, Vector2(dx, GameData.SPAWN_Y))
 	next_spawn = preview_spawn
 	preview_spawn = GameData.rand_spawn()
+	hold_used_this_drop = false
 	SfxPlayer.sfx_pop()
 	_burst(dx, GameData.SPAWN_Y, GameData.ELEMENTS[body.el]["color"], 8)
-	battle_btn.disabled = _count_creatures() < 3
+	_update_hud()
 
 func _spawn_creature_body(el: String, tier: int, pos: Vector2) -> CreatureBody:
 	var body := CreatureBody.new()
@@ -167,6 +263,73 @@ func _count_creatures() -> int:
 		if c is CreatureBody and not c.merging:
 			cnt += 1
 	return cnt
+
+func _add_shake(amount: float) -> void:
+	if bool(GameData.settings.get("shake", true)):
+		shake = maxf(shake, amount)
+
+func _set_bomb_mode(enabled: bool) -> void:
+	bomb_mode = enabled
+	bomb_banner.visible = enabled
+	pointer_down = false
+
+func _try_bomb_at(pos: Vector2) -> void:
+	var best: CreatureBody = null
+	var best_d := 1e9
+	for c in jar_bodies.get_children():
+		if c is CreatureBody and not c.merging:
+			var d := c.position.distance_to(pos)
+			if d <= c.radius + 16.0 and d < best_d:
+				best_d = d
+				best = c
+	if best == null:
+		return
+	if coins < GameData.COST_BOMB:
+		_set_bomb_mode(false)
+		return
+	coins -= GameData.COST_BOMB
+	var bpos := best.position
+	var bcol: Color = GameData.ELEMENTS[best.el]["glow"]
+	best.merging = true
+	best.queue_free()
+	SfxPlayer.sfx_hit()
+	_add_shake(8.0)
+	_burst(bpos.x, bpos.y, bcol, 24)
+	_floater(bpos.x, bpos.y - 20.0, "POPPED!", Color("#ffab91"), 20)
+	_set_bomb_mode(false)
+	_update_hud()
+
+func _on_hold_pressed() -> void:
+	if phase != Phase.JAR or hold_used_this_drop or next_spawn.is_empty():
+		return
+	if held_spawn.is_empty():
+		held_spawn = next_spawn.duplicate()
+		next_spawn = preview_spawn
+		preview_spawn = GameData.rand_spawn()
+	else:
+		var tmp := next_spawn.duplicate()
+		next_spawn = held_spawn.duplicate()
+		held_spawn = tmp
+	hold_used_this_drop = true
+	SfxPlayer.sfx_pop()
+	_update_hud()
+
+func _on_shake_pressed() -> void:
+	if phase != Phase.JAR or coins < GameData.COST_SHAKE or _count_creatures() == 0:
+		return
+	coins -= GameData.COST_SHAKE
+	for c in jar_bodies.get_children():
+		if c is CreatureBody and not c.merging:
+			c.apply_central_impulse(Vector2((randf() - 0.5) * 260.0, -220.0 - randf() * 140.0))
+	SfxPlayer.sfx_pop()
+	_add_shake(10.0)
+	_floater(GameData.WORLD_W * 0.5, 260.0, "SHAKE!", Color("#ffd54a"), 22)
+	_update_hud()
+
+func _on_bomb_pressed() -> void:
+	if phase != Phase.JAR or coins < GameData.COST_BOMB or _count_creatures() == 0:
+		return
+	_set_bomb_mode(not bomb_mode)
 
 func _on_creature_merged_collision(a: CreatureBody, b: CreatureBody) -> void:
 	if phase != Phase.JAR:
@@ -184,8 +347,9 @@ func _on_creature_merged_collision(a: CreatureBody, b: CreatureBody) -> void:
 			var mid := (a.position + b.position) * 0.5
 			score += 2000
 			coins += 100
+			GameData.record_merge(true)
 			SfxPlayer.sfx_mythic()
-			shake = 14.0
+			_add_shake(14.0)
 			flash = 0.6
 			_floater(mid.x, mid.y - 40.0, "MYTHIC BURST! +2000", Color("#ffd54a"), 30)
 			_burst(mid.x, mid.y, Color("#ffd54a"), 40)
@@ -214,12 +378,13 @@ func _on_creature_merged_collision(a: CreatureBody, b: CreatureBody) -> void:
 	score += pts
 	coins += nt
 	GameData.mark_discovered(a.el, nt)
+	GameData.record_merge(false)
 	SfxPlayer.sfx_chime(mini(combo, 7))
 	var combo_txt := ("  x%d" % combo) if combo > 2 else ""
 	_floater(mid.x, mid.y - float(stats["r"]), "+%d%s" % [pts, combo_txt], GameData.ELEMENTS[a.el]["light"], 16 + nt * 2)
 	_burst(mid.x, mid.y, GameData.ELEMENTS[a.el]["glow"], 10 + nt * 6)
 	if nt == 4:
-		shake = 8.0
+		_add_shake(8.0)
 		_floater(mid.x, mid.y - float(stats["r"]) - 30.0, "MAX EVOLUTION!", Color("#ffd54a"), 22)
 
 	var el := a.el
@@ -234,6 +399,8 @@ func _on_creature_merged_collision(a: CreatureBody, b: CreatureBody) -> void:
 func start_battle() -> void:
 	if phase != Phase.JAR:
 		return
+	_set_bomb_mode(false)
+	shop_modal.visible = false
 	phase = Phase.TRANSITION
 
 	var bodies: Array[CreatureBody] = []
@@ -253,7 +420,7 @@ func start_battle() -> void:
 
 	var picked := bodies.slice(0, mini(8, bodies.size()))
 	for b in picked:
-		battle_units.append(_make_unit(b.el, b.tier, "player", 130.0 + randf() * 60.0, 300.0 + randf() * 320.0))
+		battle_units.append(_make_unit(b.el, b.tier, "player", 130.0 + randf() * 60.0, 290.0 + randf() * 310.0))
 		b.queue_free()
 
 	# Freeze & hide remaining stragglers in jar for next round
@@ -262,28 +429,75 @@ func start_battle() -> void:
 		bodies[i].visible = false
 
 	_build_enemies()
+	player_synergies = GameData.compute_synergies(battle_units)
+	enemy_synergies = GameData.compute_synergies(enemy_units)
+	_apply_synergies_and_buffs(battle_units, player_synergies, true)
+	_apply_synergies_and_buffs(enemy_units, enemy_synergies, false)
+
+	wave_atk_buff = 0.0
+	wave_hp_buff = 0.0
 	phase = Phase.BATTLE
 	battle_timer = 0.0
-	battle_btn.disabled = true
-	_floater(GameData.WORLD_W * 0.5, 200.0, "⚔️ BATTLE! ⚔️", Color("#ffd54a"), 34)
+	_update_hud()
+	if wave % 5 == 0:
+		_floater(GameData.WORLD_W * 0.5, 200.0, "👑 BOSS WAVE! 👑", Color("#ff5252"), 32)
+	else:
+		_floater(GameData.WORLD_W * 0.5, 200.0, "⚔️ BATTLE! ⚔️", Color("#ffd54a"), 34)
 	SfxPlayer.sfx_chime(5)
 
-func _make_unit(el: String, tier: int, side: String, x: float, y: float) -> Dictionary:
+func _apply_synergies_and_buffs(units: Array[Dictionary], syn: Dictionary, is_player: bool) -> void:
+	var tiers: Dictionary = syn.get("tiers", {})
+	var fire_t := int(tiers.get("fire", 0))
+	var water_t := int(tiers.get("water", 0))
+	var leaf_t := int(tiers.get("leaf", 0))
+	var spark_t := int(tiers.get("spark", 0))
+
+	var atk_mul := 1.0 + (0.35 if fire_t == 2 else (0.15 if fire_t == 1 else 0.0))
+	var hp_mul := 1.0 + (0.35 if water_t == 2 else (0.15 if water_t == 1 else 0.0))
+	var shield_pct := 0.30 if water_t == 2 else (0.15 if water_t == 1 else 0.0)
+	var regen_pct := 0.05 if leaf_t == 2 else (0.02 if leaf_t == 1 else 0.0)
+	var spd_mul := 1.0 + (0.35 if spark_t == 2 else (0.15 if spark_t == 1 else 0.0))
+	var chain_pct := 0.45 if spark_t == 2 else (0.25 if spark_t == 1 else 0.0)
+
+	if is_player:
+		atk_mul *= GameData.get_meta_atk_mul() + wave_atk_buff
+		hp_mul *= GameData.get_meta_hp_mul() + wave_hp_buff
+
+	for u in units:
+		u["max_hp"] = float(u["max_hp"]) * hp_mul
+		u["hp"] = float(u["max_hp"])
+		u["atk"] = float(u["atk"]) * atk_mul
+		u["shield"] = float(u["max_hp"]) * shield_pct
+		u["regen_pct"] = regen_pct
+		u["spd_mul"] = spd_mul
+		u["chain_pct"] = chain_pct
+
+func _make_unit(el: String, tier: int, side: String, x: float, y: float, is_boss: bool = false) -> Dictionary:
 	var st := GameData.creature_stats(tier)
 	var mul := (1.0 + float(wave - 1) * 0.15) if side == "enemy" else 1.0
+	var hp_val := float(st["hp"]) * mul * (2.5 if is_boss else 1.0)
+	var atk_val := float(st["atk"]) * mul * (1.4 if is_boss else 1.0)
+	var r_val := 64.0 if is_boss else float(st["r"]) * 0.9
 	return {
 		"el": el,
 		"tier": tier,
 		"side": side,
+		"is_boss": is_boss,
+		"boss_name": str(GameData.BOSS_NAMES.get(el, "Boss")) if is_boss else "",
+		"aoe_cool": 3.5 if is_boss else 0.0,
 		"x": x,
 		"y": y,
 		"hx": x,
 		"hy": y,
-		"hp": float(st["hp"]) * mul,
-		"max_hp": float(st["hp"]) * mul,
-		"atk": float(st["atk"]) * mul,
-		"r": float(st["r"]) * 0.9,
+		"hp": hp_val,
+		"max_hp": hp_val,
+		"shield": 0.0,
+		"atk": atk_val,
+		"r": r_val,
 		"cool": randf() * 0.8,
+		"spd_mul": 1.0,
+		"regen_pct": 0.0,
+		"chain_pct": 0.0,
 		"state": "idle",
 		"t": 0.0,
 		"lunge_x": 0.0,
@@ -297,12 +511,21 @@ func _make_unit(el: String, tier: int, side: String, x: float, y: float) -> Dict
 
 func _build_enemies() -> void:
 	enemy_units.clear()
-	var count := mini(3 + wave, 8)
-	for _i in range(count):
-		var max_tier := mini(4, 1 + int(wave / 2) + (1 if randf() < 0.3 else 0))
-		var tier := randi() % (max_tier + 1)
-		var el := GameData.ELEMENT_KEYS[randi() % GameData.ELEMENT_KEYS.size()]
-		enemy_units.append(_make_unit(el, tier, "enemy", 350.0 + randf() * 60.0, 280.0 + randf() * 340.0))
+	if wave % 5 == 0:
+		var boss_el := GameData.ELEMENT_KEYS[randi() % GameData.ELEMENT_KEYS.size()]
+		enemy_units.append(_make_unit(boss_el, 4, "enemy", 370.0, 430.0, true))
+		var minions := mini(3, 1 + int(wave / 5))
+		for _i in range(minions):
+			var mt := mini(3, 1 + int(wave / 4))
+			var mel := GameData.ELEMENT_KEYS[randi() % GameData.ELEMENT_KEYS.size()]
+			enemy_units.append(_make_unit(mel, mt, "enemy", 330.0 + randf() * 70.0, 280.0 + randf() * 300.0))
+	else:
+		var count := mini(3 + wave, 8)
+		for _i in range(count):
+			var max_tier := mini(4, 1 + int(wave / 2) + (1 if randf() < 0.3 else 0))
+			var tier := randi() % (max_tier + 1)
+			var el := GameData.ELEMENT_KEYS[randi() % GameData.ELEMENT_KEYS.size()]
+			enemy_units.append(_make_unit(el, tier, "enemy", 350.0 + randf() * 60.0, 280.0 + randf() * 300.0))
 
 func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
@@ -338,7 +561,8 @@ func _process(delta: float) -> void:
 			confetti.remove_at(i)
 
 	if phase == Phase.JAR:
-		time_left -= dt
+		if not _any_modal_open():
+			time_left -= dt
 		timer_lbl.text = str(maxi(0, int(ceil(time_left))))
 		var low := time_left < 10.0
 		timer_lbl.add_theme_color_override("font_color", Color("#ff5252") if low else Color("#ffd54a"))
@@ -363,13 +587,14 @@ func _process(delta: float) -> void:
 			danger_timer = 0.0
 
 	elif phase == Phase.BATTLE:
-		_update_battle(dt)
+		var spd := float(int(GameData.settings.get("battle_speed", 1)))
+		_update_battle(dt * spd)
 
 	elif phase == Phase.TRANSITION:
 		post_battle_t += dt
 		if post_battle_t > 2.4 and enemy_units.is_empty():
 			wave += 1
-			time_left = GameData.PHASE_TIME
+			time_left = GameData.get_phase_time()
 			for c in jar_bodies.get_children():
 				if c is CreatureBody:
 					if c.position.y < GameData.DANGER_Y:
@@ -379,10 +604,11 @@ func _process(delta: float) -> void:
 						c.visible = true
 			battle_units.clear()
 			enemy_units.clear()
+			player_synergies.clear()
+			enemy_synergies.clear()
 			projectiles.clear()
 			phase = Phase.JAR
 			_update_hud()
-			battle_btn.disabled = _count_creatures() < 3
 
 func _update_battle(dt: float) -> void:
 	battle_timer += dt
@@ -398,6 +624,9 @@ func _update_battle(dt: float) -> void:
 		u["bob"] += dt * 3.0
 		if u["flash_t"] > 0.0:
 			u["flash_t"] -= dt
+		if float(u.get("regen_pct", 0.0)) > 0.0 and float(u["hp"]) < float(u["max_hp"]):
+			u["hp"] = minf(float(u["max_hp"]), float(u["hp"]) + float(u["max_hp"]) * float(u["regen_pct"]) * dt)
+
 		var foes_src := enemy_units if u["side"] == "player" else battle_units
 		var foes: Array[Dictionary] = []
 		for f in foes_src:
@@ -405,6 +634,17 @@ func _update_battle(dt: float) -> void:
 				foes.append(f)
 		if foes.is_empty():
 			continue
+
+		# Boss AoE nova
+		if bool(u.get("is_boss", false)):
+			u["aoe_cool"] = float(u["aoe_cool"]) - dt
+			if float(u["aoe_cool"]) <= 0.0:
+				u["aoe_cool"] = 4.0
+				_floater(float(u["x"]), float(u["y"]) - float(u["r"]) - 28.0, "💥 NOVA!", Color("#ff5252"), 24)
+				_burst(float(u["x"]), float(u["y"]), GameData.ELEMENTS[u["el"]]["glow"], 24)
+				_add_shake(7.0)
+				for f in foes:
+					_deal_damage_raw(float(u["atk"]) * 0.35, u["el"], f, false)
 
 		var nearest: Dictionary = foes[0]
 		var best_d2 := _dist2(u, nearest)
@@ -414,7 +654,7 @@ func _update_battle(dt: float) -> void:
 				best_d2 = d2
 				nearest = foes[i]
 		u["target"] = nearest
-		u["cool"] -= dt
+		u["cool"] -= dt * float(u.get("spd_mul", 1.0))
 
 		if u["state"] == "idle":
 			var d := maxf(1.0, sqrt(best_d2))
@@ -451,6 +691,7 @@ func _update_battle(dt: float) -> void:
 						"spd": 420.0 + float(u["tier"]) * 30.0,
 						"dmg": dmg_info["dmg"],
 						"sup": dmg_info["sup"],
+						"chain_pct": float(u.get("chain_pct", 0.0)),
 						"el": u["el"],
 						"side": u["side"],
 						"life": 3.0,
@@ -497,6 +738,8 @@ func _update_battle(dt: float) -> void:
 		for f in foes_src:
 			if not f["dead"] and Vector2(float(f["x"]) - float(p["x"]), float(f["y"]) - float(p["y"])).length() < float(f["r"]) + 8.0:
 				_deal_damage_raw(float(p["dmg"]), p["el"], f, bool(p["sup"]))
+				if float(p.get("chain_pct", 0.0)) > 0.0:
+					_trigger_chain_zap(p["side"], f, float(p["dmg"]) * float(p["chain_pct"]))
 				hit = true
 				break
 		if hit or p["life"] <= 0.0:
@@ -507,7 +750,7 @@ func _update_battle(dt: float) -> void:
 		if not u["dead"] and float(u["hp"]) <= 0.0:
 			u["dead"] = true
 			_burst(float(u["x"]), float(u["y"]), GameData.ELEMENTS[u["el"]]["glow"], 20)
-			shake = maxf(shake, 6.0)
+			_add_shake(6.0)
 
 	battle_units = battle_units.filter(func(u): return not u["dead"])
 	enemy_units = enemy_units.filter(func(u): return not u["dead"])
@@ -530,16 +773,32 @@ func _calc_dmg(u: Dictionary, t: Dictionary) -> Dictionary:
 func _deal_damage(u: Dictionary, t: Dictionary) -> void:
 	var info := _calc_dmg(u, t)
 	_deal_damage_raw(float(info["dmg"]), u["el"], t, bool(info["sup"]))
+	if float(u.get("chain_pct", 0.0)) > 0.0:
+		_trigger_chain_zap(u["side"], t, float(info["dmg"]) * float(u["chain_pct"]))
+
+func _trigger_chain_zap(attacker_side: String, primary_target: Dictionary, splash_dmg: float) -> void:
+	var foes_src := enemy_units if attacker_side == "player" else battle_units
+	for f in foes_src:
+		if not f["dead"] and f != primary_target:
+			_deal_damage_raw(splash_dmg, "spark", f, false)
+			_floater(float(f["x"]), float(f["y"]) - float(f["r"]) - 28.0, "⚡ ZAP!", Color("#ffe082"), 15)
+			break
 
 func _deal_damage_raw(dmg: float, el: String, t: Dictionary, sup: bool) -> void:
-	t["hp"] -= dmg
+	var rem := dmg
+	var sh := float(t.get("shield", 0.0))
+	if sh > 0.0:
+		var absorbed := minf(sh, rem)
+		t["shield"] = sh - absorbed
+		rem -= absorbed
+	t["hp"] = float(t["hp"]) - rem
 	t["flash_t"] = 0.15
 	var txt := "%d%s" % [int(round(dmg)), " SUPER!" if sup else ""]
 	_floater(float(t["x"]) + randf_range(-10.0, 10.0), float(t["y"]) - float(t["r"]) - 14.0, txt, Color("#ffd54a") if sup else Color.WHITE, 20 if sup else 15)
 	if sup:
 		_floater(float(t["x"]), float(t["y"]) - float(t["r"]) - 36.0, "SUPER!", Color("#ff5252"), 24)
 	_burst(float(t["x"]), float(t["y"]), GameData.ELEMENTS[el]["glow"], 5)
-	shake = maxf(shake, 3.0)
+	_add_shake(3.0)
 	SfxPlayer.sfx_hit()
 	if el == "spark":
 		SfxPlayer.sfx_zap()
@@ -547,9 +806,11 @@ func _deal_damage_raw(dmg: float, el: String, t: Dictionary, sup: bool) -> void:
 func _victory() -> void:
 	phase = Phase.TRANSITION
 	post_battle_t = 0.0
-	var bonus := 200 + wave * 100
+	var is_boss_wave := (wave % 5 == 0)
+	var bonus := (200 + wave * 100) * (2 if is_boss_wave else 1)
+	var coin_reward := (50 + wave * 10) * (2 if is_boss_wave else 1)
 	score += bonus
-	coins += 50 + wave * 10
+	coins += coin_reward
 	GameData.update_high_score(score)
 	_update_hud()
 	SfxPlayer.sfx_win()
@@ -566,11 +827,13 @@ func _victory() -> void:
 			"c": cols[i % 5],
 			"s": 4.0 + randf() * 6.0,
 		})
-	_floater(GameData.WORLD_W * 0.5, 300.0, "VICTORY! +%d" % bonus, Color("#ffd54a"), 32)
+	var vtxt := "👑 BOSS CLEARED! +%d" % bonus if is_boss_wave else "VICTORY! +%d" % bonus
+	_floater(GameData.WORLD_W * 0.5, 300.0, vtxt, Color("#ffd54a"), 30)
 
 func _defeat() -> void:
 	phase = Phase.OVER
-	GameData.update_high_score(score)
+	_set_bomb_mode(false)
+	var earned := GameData.record_run_end(wave, score)
 	SfxPlayer.sfx_lose()
 	var top_tier := 0
 	for u in battle_units + enemy_units:
@@ -578,19 +841,28 @@ func _defeat() -> void:
 	over_wave_lbl.text = str(wave)
 	over_high_lbl.text = str(GameData.high_score)
 	over_top_lbl.text = "T%d" % (top_tier + 1)
+	over_shards_lbl.text = "✨ Earned +%d Star Shards (Total: %d)" % [earned, GameData.star_shards]
 	over_modal.visible = true
+	_update_hud()
 
 func reset_game() -> void:
 	for c in jar_bodies.get_children():
 		c.queue_free()
 	score = 0
-	coins = 0
+	coins = GameData.get_starting_coins()
 	wave = 1
-	time_left = GameData.PHASE_TIME
+	time_left = GameData.get_phase_time()
 	combo = 0
 	danger_timer = 0.0
+	held_spawn.clear()
+	hold_used_this_drop = false
+	wave_atk_buff = 0.0
+	wave_hp_buff = 0.0
+	_set_bomb_mode(false)
 	battle_units.clear()
 	enemy_units.clear()
+	player_synergies.clear()
+	enemy_synergies.clear()
 	projectiles.clear()
 	floaters.clear()
 	particles.clear()
@@ -598,8 +870,9 @@ func reset_game() -> void:
 	next_spawn = GameData.rand_spawn()
 	preview_spawn = GameData.rand_spawn()
 	over_modal.visible = false
+	shop_modal.visible = false
+	meta_modal.visible = false
 	phase = Phase.JAR
-	battle_btn.disabled = true
 	_update_hud()
 
 func _burst(x: float, y: float, col: Color, n: int) -> void:
@@ -630,6 +903,167 @@ func _update_hud() -> void:
 	high_lbl.text = str(GameData.high_score)
 	coins_lbl.text = str(coins)
 	wave_lbl.text = str(wave)
+
+	var in_jar := (phase == Phase.JAR)
+	var cnt := _count_creatures()
+	battle_btn.disabled = not in_jar or cnt < 3
+	bottom_bar.visible = in_jar
+
+	if held_spawn.is_empty():
+		hold_btn.text = "🔄 Hold"
+	else:
+		var hel: String = str(GameData.ELEMENTS[held_spawn["el"]]["emoji"])
+		hold_btn.text = "🔄 %sT%d" % [hel, int(held_spawn["tier"]) + 1]
+	hold_btn.disabled = not in_jar or hold_used_this_drop
+	shake_btn.disabled = not in_jar or coins < GameData.COST_SHAKE or cnt == 0
+	bomb_btn.disabled = not in_jar or coins < GameData.COST_BOMB or cnt == 0
+	shop_btn.disabled = not in_jar
+
+	if shop_modal.visible:
+		_build_shop()
+
+func _build_shop() -> void:
+	shop_coins_lbl.text = "🪙 %d Coins" % coins
+	for c in shop_items_list.get_children():
+		c.queue_free()
+
+	var items: Array[Dictionary] = [
+		{"name": "🎲 Reroll Next", "desc": "Replace next drop with a random creature", "cost": GameData.COST_REROLL, "id": "reroll", "ok": true},
+		{"name": "⬆ Upgrade Next", "desc": "Evolve next drop by +1 tier", "cost": GameData.COST_UPGRADE_NEXT, "id": "upgrade_next", "ok": not next_spawn.is_empty() and int(next_spawn["tier"]) < 4},
+		{"name": "🌋 Shake Jar", "desc": "Jostle jar to trigger stuck merges", "cost": GameData.COST_SHAKE, "id": "shake", "ok": _count_creatures() > 0},
+		{"name": "💣 Bomb Creature", "desc": "Tap any creature in the jar to pop it", "cost": GameData.COST_BOMB, "id": "bomb", "ok": _count_creatures() > 0},
+		{"name": "⚔ +20% Squad ATK", "desc": "Buffs your team for the next battle", "cost": GameData.COST_BUFF_ATK, "id": "atk", "ok": true},
+		{"name": "🛡 +25% Squad HP", "desc": "Buffs your team for the next battle", "cost": GameData.COST_BUFF_HP, "id": "hp", "ok": true},
+		{"name": "⏱ +15s Jar Timer", "desc": "Add 15 seconds to current jar phase", "cost": GameData.COST_EXTRA_TIME, "id": "time", "ok": true},
+	]
+
+	for item in items:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var title := Label.new()
+		title.text = str(item["name"])
+		title.add_theme_font_size_override("font_size", 13)
+		vbox.add_child(title)
+		var desc := Label.new()
+		desc.text = str(item["desc"])
+		desc.add_theme_font_size_override("font_size", 10)
+		desc.add_theme_color_override("font_color", Color("#b9a8e0"))
+		vbox.add_child(desc)
+		row.add_child(vbox)
+
+		var btn := Button.new()
+		var cost := int(item["cost"])
+		btn.text = "%d🪙" % cost
+		btn.custom_minimum_size = Vector2(72, 34)
+		btn.disabled = coins < cost or not bool(item["ok"])
+		var item_id := str(item["id"])
+		btn.pressed.connect(func(): _buy_shop_item(item_id))
+		row.add_child(btn)
+		shop_items_list.add_child(row)
+
+	var buffs: Array[String] = []
+	if wave_atk_buff > 0.0:
+		buffs.append("+%d%% ATK" % int(round(wave_atk_buff * 100.0)))
+	if wave_hp_buff > 0.0:
+		buffs.append("+%d%% HP" % int(round(wave_hp_buff * 100.0)))
+	shop_buffs_lbl.text = "Active Wave Buffs: " + (", ".join(buffs) if not buffs.is_empty() else "None")
+
+func _buy_shop_item(item_id: String) -> void:
+	match item_id:
+		"reroll":
+			if coins >= GameData.COST_REROLL:
+				coins -= GameData.COST_REROLL
+				next_spawn = GameData.rand_spawn()
+				SfxPlayer.sfx_pop()
+		"upgrade_next":
+			if coins >= GameData.COST_UPGRADE_NEXT and not next_spawn.is_empty() and int(next_spawn["tier"]) < 4:
+				coins -= GameData.COST_UPGRADE_NEXT
+				next_spawn["tier"] = int(next_spawn["tier"]) + 1
+				GameData.mark_discovered(next_spawn["el"], int(next_spawn["tier"]))
+				SfxPlayer.sfx_chime(3)
+		"shake":
+			shop_modal.visible = false
+			_on_shake_pressed()
+			return
+		"bomb":
+			if coins >= GameData.COST_BOMB and _count_creatures() > 0:
+				shop_modal.visible = false
+				_set_bomb_mode(true)
+				return
+		"atk":
+			if coins >= GameData.COST_BUFF_ATK:
+				coins -= GameData.COST_BUFF_ATK
+				wave_atk_buff += 0.20
+				SfxPlayer.sfx_chime(2)
+		"hp":
+			if coins >= GameData.COST_BUFF_HP:
+				coins -= GameData.COST_BUFF_HP
+				wave_hp_buff += 0.25
+				SfxPlayer.sfx_chime(2)
+		"time":
+			if coins >= GameData.COST_EXTRA_TIME:
+				coins -= GameData.COST_EXTRA_TIME
+				time_left += 15.0
+				SfxPlayer.sfx_chime(1)
+	_update_hud()
+
+func _build_meta() -> void:
+	meta_shards_lbl.text = "✨ %d Star Shards" % GameData.star_shards
+	for c in meta_list.get_children():
+		c.queue_free()
+
+	for def in GameData.META_DEFS:
+		var key := str(def["key"])
+		var lvl := GameData.get_meta_level(key)
+		var max_lvl := int(def["max"])
+		var cost := GameData.get_meta_cost(def)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var title := Label.new()
+		title.text = "%s (Lv %d/%d)" % [str(def["name"]), lvl, max_lvl]
+		title.add_theme_font_size_override("font_size", 13)
+		vbox.add_child(title)
+		var desc := Label.new()
+		desc.text = str(def["desc"])
+		desc.add_theme_font_size_override("font_size", 10)
+		desc.add_theme_color_override("font_color", Color("#b9a8e0"))
+		vbox.add_child(desc)
+		row.add_child(vbox)
+
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(78, 34)
+		if lvl >= max_lvl:
+			btn.text = "MAX"
+			btn.disabled = true
+		else:
+			btn.text = "%d✨" % cost
+			btn.disabled = GameData.star_shards < cost
+			btn.pressed.connect(func():
+				if GameData.buy_meta_upgrade(key):
+					SfxPlayer.sfx_chime(4)
+					_build_meta()
+			)
+		row.add_child(btn)
+		meta_list.add_child(row)
+
+func _refresh_settings() -> void:
+	var muted := bool(GameData.settings.get("muted", false))
+	var shk := bool(GameData.settings.get("shake", true))
+	var spd := int(GameData.settings.get("battle_speed", 1))
+	sfx_btn.text = "🔇 Sound Effects: OFF" if muted else "🔊 Sound Effects: ON"
+	shake_set_btn.text = "📳 Screen Shake: ON" if shk else "📳 Screen Shake: OFF"
+	speed_btn.text = "⏩ Battle Speed: %dx" % spd
+	stats_lbl.text = "Runs: %d  |  Best Wave: %d\nTotal Merges: %d  |  Mythic Bursts: %d" % [
+		int(GameData.stats.get("runs", 0)),
+		int(GameData.stats.get("best_wave", 1)),
+		int(GameData.stats.get("total_merges", 0)),
+		int(GameData.stats.get("mythic_bursts", 0)),
+	]
 
 func _build_guide() -> void:
 	for c in guide_chains.get_children():

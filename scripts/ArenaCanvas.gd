@@ -98,6 +98,15 @@ func _draw_jar(t: float) -> void:
 		CreatureRenderer.draw_creature(self, preview_spawn["el"], int(preview_spawn["tier"]), Vector2(gx, GameData.SPAWN_Y - 46.0), r_prev, t, false, 0.0, 1.0, 0.55)
 		draw_string(font, Vector2(gx - 20.0, GameData.SPAWN_Y - 66.0), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 40.0, 10, Color(1, 1, 1, 0.6))
 
+	var held_spawn: Dictionary = main_ref.held_spawn
+	if not held_spawn.is_empty():
+		var r_held: float = GameData.RADII[int(held_spawn["tier"])] * 0.6
+		var hpos := Vector2(36.0, 150.0)
+		draw_circle(hpos, 24.0, Color(0.08, 0.05, 0.18, 0.75))
+		draw_arc(hpos, 24.0, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.5, true)
+		CreatureRenderer.draw_creature(self, held_spawn["el"], int(held_spawn["tier"]), hpos, r_held, t, false, 0.0, 1.0, 0.95)
+		draw_string(font, Vector2(12.0, 122.0), "HOLD", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, Color(1, 1, 1, 0.65))
+
 	var bob_y := GameData.SPAWN_Y + sin(t * 3.0) * 4.0
 	CreatureRenderer.draw_creature(self, next_spawn["el"], int(next_spawn["tier"]), Vector2(gx, bob_y), r_next, t, false, 0.0, 1.0 + sin(t * 4.0) * 0.03, 1.0)
 
@@ -117,10 +126,13 @@ func _draw_battle_field(t: float) -> void:
 		div_y += 16.0
 
 	# Draw units
+	var boss_unit: Dictionary = {}
 	var units: Array = main_ref.battle_units + main_ref.enemy_units
 	for u in units:
 		if u["dead"]:
 			continue
+		if bool(u.get("is_boss", false)):
+			boss_unit = u
 		var r: float = u["r"]
 		var dx: float = u["x"] + u["lunge_x"]
 		var dy: float = u["y"] + u["lunge_y"] + sin(u["bob"]) * 3.0
@@ -129,7 +141,7 @@ func _draw_battle_field(t: float) -> void:
 		# Shadow
 		CreatureRenderer._draw_ellipse(self, Vector2(dx, dy + r * 0.9), r * 0.8, r * 0.3, 0.0, Color(0, 0, 0, 0.3))
 
-		# HP bar
+		# HP & Shield bar
 		var bw := r * 2.0
 		var bx := dx - bw * 0.5
 		var by := dy - r - 16.0
@@ -138,6 +150,10 @@ func _draw_battle_field(t: float) -> void:
 		if pct > 0.0:
 			var hp_col := Color("#69f0ae") if pct > 0.5 else (Color("#ffd54a") if pct > 0.25 else Color("#ff5252"))
 			_draw_rounded_rect(Rect2(bx, by, bw * pct, 6.0), 3.0, hp_col, true)
+		var sh := float(u.get("shield", 0.0))
+		if sh > 0.0:
+			var sh_pct := clampf(sh / u["max_hp"], 0.0, 1.0)
+			_draw_rounded_rect(Rect2(bx, by - 4.0, bw * sh_pct, 3.0), 2.0, Color("#40c4ff"), true)
 
 		# Element tint ring
 		var elem: Dictionary = GameData.ELEMENTS[u["el"]]
@@ -150,10 +166,11 @@ func _draw_battle_field(t: float) -> void:
 		var angle := PI * 0.06 if u["side"] == "enemy" else 0.0
 		CreatureRenderer.draw_creature(self, u["el"], int(u["tier"]), pos, r, t, false, angle, squash, 1.0)
 
-		# Tier badge
+		# Tier / Boss badge
 		var badge_pos := Vector2(dx + r * 0.7, dy - r * 0.7)
 		draw_circle(badge_pos, 10.0, Color(0, 0, 0, 0.6))
-		draw_string(font, badge_pos + Vector2(-12.0, 4.0), "T%d" % (int(u["tier"]) + 1), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 11, Color("#ffd54a"))
+		var b_txt := "👑" if bool(u.get("is_boss", false)) else ("T%d" % (int(u["tier"]) + 1))
+		draw_string(font, badge_pos + Vector2(-12.0, 4.0), b_txt, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 11, Color("#ffd54a"))
 
 	# Projectiles
 	for p in main_ref.projectiles:
@@ -162,8 +179,34 @@ func _draw_battle_field(t: float) -> void:
 		CreatureRenderer._draw_ellipse(self, Vector2(p["x"], p["y"]), 14.0, 8.0, ang, Color(p_col.r, p_col.g, p_col.b, 0.35))
 		CreatureRenderer._draw_ellipse(self, Vector2(p["x"], p["y"]), 10.0, 5.0, ang, p_col)
 
-	# Wave banner
-	draw_string(font, Vector2(0.0, 210.0), "WAVE %d" % main_ref.wave, HORIZONTAL_ALIGNMENT_CENTER, GameData.WORLD_W, 16, Color(1, 1, 1, 0.85))
+	# Wave banner & Synergy badges
+	var spd := int(GameData.settings.get("battle_speed", 1))
+	var w_txt := "WAVE %d%s" % [main_ref.wave, "  (2x)" if spd == 2 else ""]
+	draw_string(font, Vector2(0.0, 134.0), w_txt, HORIZONTAL_ALIGNMENT_CENTER, GameData.WORLD_W, 16, Color(1, 1, 1, 0.85))
+
+	var syn_tiers: Dictionary = main_ref.player_synergies.get("tiers", {})
+	var syn_counts: Dictionary = main_ref.player_synergies.get("counts", {})
+	var sx := 24.0
+	for el in GameData.ELEMENT_KEYS:
+		var stier := int(syn_tiers.get(el, 0))
+		if stier > 0:
+			var scnt := int(syn_counts.get(el, 0))
+			var ecol: Color = GameData.ELEMENTS[el]["glow"]
+			_draw_rounded_rect(Rect2(sx, 144.0, 52.0, 22.0), 10.0, Color(0.08, 0.05, 0.18, 0.8), true)
+			_draw_rounded_rect(Rect2(sx, 144.0, 52.0, 22.0), 10.0, ecol, false, 1.5)
+			draw_string(font, Vector2(sx, 159.0), "%s%d" % [GameData.ELEMENTS[el]["emoji"], scnt], HORIZONTAL_ALIGNMENT_CENTER, 52.0, 12, Color.WHITE)
+			sx += 58.0
+
+	# Boss HP bar
+	if not boss_unit.is_empty():
+		var bx := 60.0
+		var by := 176.0
+		var bw := GameData.WORLD_W - 120.0
+		var bpct := clampf(float(boss_unit["hp"]) / float(boss_unit["max_hp"]), 0.0, 1.0)
+		draw_string(font, Vector2(bx, by - 4.0), "👑 " + str(boss_unit.get("boss_name", "BOSS")), HORIZONTAL_ALIGNMENT_CENTER, bw, 13, Color("#ffd54a"))
+		_draw_rounded_rect(Rect2(bx - 2.0, by, bw + 4.0, 14.0), 7.0, Color(0, 0, 0, 0.65), true)
+		if bpct > 0.0:
+			_draw_rounded_rect(Rect2(bx, by + 2.0, bw * bpct, 10.0), 5.0, Color("#ff5252"), true)
 
 func _draw_particles_and_floaters() -> void:
 	for p in main_ref.particles:

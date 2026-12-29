@@ -186,11 +186,17 @@ theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "📖 Guide"
 
-[node name="MuteBtn" type="Button" parent="HUD/TopBar"]
+[node name="MetaBtn" type="Button" parent="HUD/TopBar"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔊"
+text = "✨"
+
+[node name="SettingsBtn" type="Button" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "⚙"
 
 [node name="BattleBtn" type="Button" parent="HUD/TopBar"]
 layout_mode = 2
@@ -198,6 +204,76 @@ disabled = true
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_battle_btn")
 text = "BATTLE NOW!"
+
+[node name="BombBanner" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 70.0
+offset_top = 128.0
+offset_right = -70.0
+offset_bottom = 162.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HBox" type="HBoxContainer" parent="HUD/BombBanner"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="HUD/BombBanner/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 13
+text = "💣 Tap a creature to pop!"
+
+[node name="CancelBtn" type="Button" parent="HUD/BombBanner/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "Cancel"
+
+[node name="BottomBar" type="HBoxContainer" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -62.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="HoldBtn" type="Button" parent="HUD/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🔄 Hold"
+
+[node name="ShakeBtn" type="Button" parent="HUD/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🌋 15🪙"
+
+[node name="BombBtn" type="Button" parent="HUD/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "💣 25🪙"
+
+[node name="ShopBtn" type="Button" parent="HUD/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🛒 Shop"
 
 [node name="GuideModal" type="ColorRect" parent="HUD"]
 visible = false
@@ -342,8 +418,208 @@ theme_override_font_sizes/font_size = 18
 text = "T1"
 horizontal_alignment = 1
 
-[node name="PlayAgainBtn" type="Button" parent="HUD/OverModal/Center/Card/VBox"]
+[node name="ShardsLbl" type="Label" parent="HUD/OverModal/Center/Card/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.501961, 0.847059, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "✨ Earned +0 Star Shards"
+horizontal_alignment = 1
+
+[node name="Btns" type="HBoxContainer" parent="HUD/OverModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="UpgradesBtn" type="Button" parent="HUD/OverModal/Center/Card/VBox/Btns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "✨ UPGRADES"
+
+[node name="PlayAgainBtn" type="Button" parent="HUD/OverModal/Center/Card/VBox/Btns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_battle_btn")
 text = "▶ PLAY AGAIN"
+
+[node name="ShopModal" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0196078, 0.0980392, 0.72)
+
+[node name="Center" type="CenterContainer" parent="HUD/ShopModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/ShopModal/Center"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/ShopModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/ShopModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "🛒 Jar & Wave Shop"
+horizontal_alignment = 1
+
+[node name="CoinsInfo" type="Label" parent="HUD/ShopModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.290196, 1)
+theme_override_font_sizes/font_size = 14
+text = "🪙 0 Coins"
+horizontal_alignment = 1
+
+[node name="ItemsList" type="VBoxContainer" parent="HUD/ShopModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BuffsInfo" type="Label" parent="HUD/ShopModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.658824, 0.878431, 1)
+theme_override_font_sizes/font_size = 12
+text = "Active Wave Buffs: None"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="HUD/ShopModal/Center/Card"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "✕"
+flat = true
+
+[node name="MetaModal" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0196078, 0.0980392, 0.72)
+
+[node name="Center" type="CenterContainer" parent="HUD/MetaModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/MetaModal/Center"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/MetaModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/MetaModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "✨ Star Shard Upgrades"
+horizontal_alignment = 1
+
+[node name="ShardsInfo" type="Label" parent="HUD/MetaModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.501961, 0.847059, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "✨ 0 Star Shards"
+horizontal_alignment = 1
+
+[node name="UpgradesList" type="VBoxContainer" parent="HUD/MetaModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Note" type="Label" parent="HUD/MetaModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.658824, 0.878431, 1)
+theme_override_font_sizes/font_size = 11
+text = "Earned on Game Over. Permanent across all runs!"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="HUD/MetaModal/Center/Card"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "✕"
+flat = true
+
+[node name="SettingsModal" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0196078, 0.0980392, 0.72)
+
+[node name="Center" type="CenterContainer" parent="HUD/SettingsModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/SettingsModal/Center"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/SettingsModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="HUD/SettingsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "⚙ Settings & Stats"
+horizontal_alignment = 1
+
+[node name="SfxBtn" type="Button" parent="HUD/SettingsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🔊 Sound Effects: ON"
+
+[node name="ShakeBtn" type="Button" parent="HUD/SettingsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "📳 Screen Shake: ON"
+
+[node name="SpeedBtn" type="Button" parent="HUD/SettingsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "⏩ Battle Speed: 1x"
+
+[node name="StatsLbl" type="Label" parent="HUD/SettingsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.658824, 0.878431, 1)
+theme_override_font_sizes/font_size = 13
+text = "Runs: 0  |  Best Wave: 1\nTotal Merges: 0  |  Mythic Bursts: 0"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="HUD/SettingsModal/Center/Card"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "✕"
+flat = true
